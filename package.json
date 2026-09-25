@@ -13,12 +13,36 @@
       "default": true,
       "title": "Show Inlay Hints",
       "description": "Display inlay hints (e.g. inferred types) as end-of-line annotations, with a detailed callout on the cursor line."
+    },
+    "enableInlineCompletions": {
+      "type": "boolean",
+      "default": true,
+      "title": "Enable Inline Completions",
+      "description": "Display VSCode-style inline (tab) completions supplied by extensions. Disable this if ghost text or temporary continuation lines are disruptive."
+    },
+    "automaticInlineCompletions": {
+      "type": "boolean",
+      "default": true,
+      "title": "Request Inline Completions Automatically",
+      "description": "Request inline completions after typing stops. Disable this to use only the editor.action.inlineSuggest.trigger command and bind your preferred manual shortcut."
+    },
+    "inlineCompletionRenderMode": {
+      "type": "string",
+      "default": "block",
+      "title": "Inline Completion Render Mode",
+      "description": "How the first line of a suggestion is displayed. \"Inline\" draws ghost text directly after the cursor on the same line, matching VSCode. \"Block preview\" always shows the full suggestion (including its first line) as a preview beneath the current line instead.",
+      "enum": [
+        { "value": "inline", "description": "Inline (ghost text on the same line)" },
+        { "value": "block", "description": "Block preview (below the current line)" }
+      ]
     }
   },
   "styleSheets": [
     "extension-browser.less",
     "inlay-hints.less",
-    "codelens.less"
+    "codelens.less",
+    "quick-pick.less",
+    "inline-completions.less"
   ],
   "consumedServices": {
     "status-bar": {
