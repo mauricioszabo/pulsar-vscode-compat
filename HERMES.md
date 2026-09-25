@@ -5,7 +5,7 @@ Project: `pulsar-vscode-compat`
 This repository is a VSCode API compatibility layer for the Pulsar editor, which is a fork of Atom. The goal is pragmatic compatibility with real VSCode extensions, not a complete VSCode extension host clone.
 
 ## Current user/project preferences
-
+- DO NOT make "defensive coding". No `if(atom.config && atom.config.get...)` - the idea is, `atom.config` will ALWAYS EXIST so you don't need to check if it does, and callbacks, etc, will ALWAYS be "typeof 'function'" so you don't need to double-check this EVERY TIME.
 - Keep VSCode compatibility work contained in this repository / package.
 - Do not patch Pulsar core or generated/runtime copies unless the user explicitly asks.
 - Prefer practical compatibility fixes driven by real extensions and workflows.
