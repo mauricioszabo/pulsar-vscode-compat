@@ -115,3 +115,93 @@ test('webview API shim applies live theme update messages', () => {
     ['color', 'var(--vscode-foreground)', 'important']
   ]);
 });
+
+test('webview API shim delivers host messages with the webview origin, like VSCode', () => {
+  const listeners = [];
+  class MessageEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.data = init.data;
+      this.origin = init.origin;
+      this.source = init.source;
+      this.ports = init.ports;
+      this.stopped = false;
+    }
+    stopImmediatePropagation() { this.stopped = true; }
+  }
+  const parent = { postMessage() {} };
+  parent.parent = parent;
+  const window = {
+    origin: 'file://',
+    parent,
+    addEventListener(type, listener, options) {
+      if (type !== 'message') return;
+      const capture = options === true || !!(options && options.capture);
+      listeners.push({ listener, capture });
+    },
+    dispatchEvent(event) {
+      const ordered = listeners.filter(entry => entry.capture).concat(listeners.filter(entry => !entry.capture));
+      for (const entry of ordered) {
+        entry.listener(event);
+        if (event.stopped) break;
+      }
+      return true;
+    }
+  };
+  const context = {
+    window,
+    MessageEvent,
+    globalThis: null,
+    require(name) { throw new Error(`unexpected require ${name}`); }
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'lib', 'webview-api.js'), 'utf8');
+  vm.runInContext(source, context);
+
+  // Claude Code's panel ignores messages unless they come from its own origin.
+  const received = [];
+  window.addEventListener('message', event => {
+    if (event.origin === window.origin) received.push(event.data);
+  });
+
+  // Chromium reports the file:// Pulsar host's origin as "null".
+  const hostMessage = { type: 'from-extension', message: { type: 'response', requestId: 'init-1' } };
+  window.dispatchEvent(new MessageEvent('message', { data: hostMessage, origin: 'null', source: parent, ports: [] }));
+
+  assert.deepStrictEqual(received, [hostMessage]);
+});
+
+test('webview API shim restores state and sends state changes to the host', () => {
+  const parentMessages = [];
+  const context = {
+    window: {
+      parent: {
+        postMessage(message) { parentMessages.push(message); }
+      }
+    },
+    globalThis: null,
+    __pulsarVscodeCompatWebviewInitialState: {
+      sessionID: 'session-1',
+      permissionMode: 'plan'
+    },
+    require(name) { throw new Error(`unexpected require ${name}`); }
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'lib', 'webview-api.js'), 'utf8');
+  vm.runInContext(source, context);
+
+  const api = context.acquireVsCodeApi();
+  assert.deepStrictEqual(
+    JSON.parse(JSON.stringify(api.getState())),
+    { sessionID: 'session-1', permissionMode: 'plan' }
+  );
+
+  const nextState = { sessionID: 'session-1', permissionMode: 'acceptEdits' };
+  assert.strictEqual(api.setState(nextState), nextState);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(parentMessages)), [{
+    type: 'pulsar-vscode-compat:set-state',
+    state: nextState
+  }]);
+});

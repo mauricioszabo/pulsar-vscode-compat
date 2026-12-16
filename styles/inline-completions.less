@@ -1,0 +1,70 @@
+.vscode-inline-completion-element {
+  box-sizing: border-box;
+  color: var(--vscode-editorGhostText-foreground, rgba(128, 128, 128, 0.7));
+  font-family: var(--editor-font-family, monospace);
+  font-size: var(--editor-font-size, inherit);
+  font-style: normal;
+  font-weight: normal;
+  line-height: var(--editor-line-height, inherit);
+  pointer-events: none;
+  user-select: none;
+  white-space: pre;
+}
+
+.vscode-inline-completion-overlay {
+  display: inline-block;
+  position: relative;
+  // Pulsar overlay decorations are positioned one full line below their
+  // marker row by default (the same behavior autocomplete popups want).
+  // Move it back up by exactly one editor line so it lands on the same
+  // row as the cursor instead of the line below it.
+  top: calc(-1 * var(--editor-line-height));
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.vscode-inline-completion-block {
+  display: block;
+  min-height: var(--editor-line-height, 1.5em);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  position: relative;
+}
+
+.vscode-inline-completion-selector {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 0.3em;
+  margin-left: 0.75em;
+  padding: 1px 4px;
+  border: 1px solid var(--base-border-color, rgba(128, 128, 128, 0.45));
+  border-radius: 3px;
+  background: var(--overlay-background-color, var(--base-background-color, #2d2d2d));
+  color: var(--text-color, inherit);
+  font-family: var(--editor-font-family, monospace);
+  font-size: 0.85em;
+  line-height: 1.25;
+  pointer-events: auto;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.vscode-inline-completion-selector-button {
+  min-width: 1.4em;
+  margin: 0;
+  padding: 0 0.2em;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.vscode-inline-completion-selector-button:hover,
+.vscode-inline-completion-selector-button:focus {
+  background: var(--button-background-color, rgba(128, 128, 128, 0.3));
+}

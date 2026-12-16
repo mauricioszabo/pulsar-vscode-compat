@@ -46,13 +46,47 @@ test('infers modern VSCode command and language activation events from contribut
   });
 });
 
-test('uses startup activation for wildcard or unsupported VSCode activation events', () => {
+test('keeps mapped language activation when another VSCode event is unsupported', () => {
+  assert.deepStrictEqual(buildPulsarActivationMetadata({
+    activationEvents: ['onLanguage:python', 'onNotebook:jupyter-notebook']
+  }), {
+    activationCommands: undefined,
+    activationHooks: ['source.python:root-scope-used'],
+  });
+});
+
+test('registers contributed commands while activating onStartupFinished extensions at startup', () => {
+  assert.deepStrictEqual(buildPulsarActivationMetadata({
+    activationEvents: [
+      'onStartupFinished',
+      'onWebviewPanel:claudeVSCodePanel',
+      'onCommand:_claude-vscode.openFromWalkthrough'
+    ],
+    contributes: {
+      commands: [
+        { command: 'claude-vscode.editor.open' },
+        { command: 'claude-vscode.sidebar.open' }
+      ]
+    }
+  }), {
+    activationCommands: {
+      'atom-workspace': [
+        'claude-vscode.editor.open',
+        'claude-vscode.sidebar.open',
+        '_claude-vscode.openFromWalkthrough'
+      ]
+    },
+    activationHooks: ['core:loaded-shell-environment'],
+  });
+});
+
+test('uses immediate activation for wildcard and a guarded startup hook for workspaceContains', () => {
   assert.deepStrictEqual(buildPulsarActivationMetadata({ activationEvents: ['*', 'onCommand:x.y'] }), {
     activationCommands: undefined,
     activationHooks: undefined,
   });
   assert.deepStrictEqual(buildPulsarActivationMetadata({ activationEvents: ['workspaceContains:**/Gemfile'] }), {
     activationCommands: undefined,
-    activationHooks: undefined,
+    activationHooks: ['core:loaded-shell-environment'],
   });
 });

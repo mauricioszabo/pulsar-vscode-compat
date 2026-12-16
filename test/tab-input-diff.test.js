@@ -39,3 +39,16 @@ test('TabInputTextDiff is exported as a constructor for instanceof checks', () =
   assert.strictEqual(input.original.fsPath, '/tmp/a.py');
   assert.strictEqual(input.modified.fsPath, '/tmp/b.py');
 });
+
+test('TabInputNotebookDiff exposes the documented original, modified, and notebookType properties', () => {
+  assert.strictEqual(typeof vscode.TabInputNotebookDiff, 'function');
+  const input = new vscode.TabInputNotebookDiff(
+    vscode.Uri.file('/tmp/original.ipynb'),
+    vscode.Uri.file('/tmp/modified.ipynb'),
+    'jupyter-notebook'
+  );
+  assert(input instanceof vscode.TabInputNotebookDiff);
+  assert.strictEqual(input.original.fsPath, '/tmp/original.ipynb');
+  assert.strictEqual(input.modified.fsPath, '/tmp/modified.ipynb');
+  assert.strictEqual(input.notebookType, 'jupyter-notebook');
+});

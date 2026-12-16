@@ -1,0 +1,7 @@
+'atom-text-editor:not([mini])':
+  'alt-\\': 'editor.action.inlineSuggest.trigger'
+
+'atom-text-editor.vscode-inline-completion-visible:not([mini])':
+  'tab': 'editor.action.inlineSuggest.commit'
+  'escape': 'editor.action.inlineSuggest.hide'
+  'ctrl-right': 'editor.action.inlineSuggest.acceptNextWord'
