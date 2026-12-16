@@ -1,7 +1,8 @@
 'use strict';
 
 const assert = require('assert');
-const { selectOpenVsxDownload } = require('../lib/ui/install-vsx');
+const path = require('path');
+const { selectOpenVsxDownload, packagesDirectory } = require('../lib/ui/install-vsx');
 
 const info = {
   targetPlatform: 'alpine-arm64',
@@ -25,6 +26,11 @@ assert.strictEqual(
 assert.throws(
   () => selectOpenVsxDownload({ downloads: { 'linux-arm64': 'arm.vsix' } }, 'linux', 'x64'),
   /linux-x64/
+);
+
+assert.strictEqual(
+  packagesDirectory('/tmp/PULSAR/pulsar-env'),
+  path.join('/tmp/PULSAR/pulsar-env', 'packages')
 );
 
 console.log('Open VSX downloads select the host target platform');

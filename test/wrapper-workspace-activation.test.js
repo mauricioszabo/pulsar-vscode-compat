@@ -47,6 +47,7 @@ async function runWorkspaceScenario(createMixFile) {
   fs.writeFileSync(path.join(compat, 'lib', 'vscode.js'), `
     exports.ExtensionContext = class ExtensionContext {
       constructor() {}
+      _loadPersistentGlobalState() { return Promise.resolve(); }
       _dispose() {}
     };
   `);

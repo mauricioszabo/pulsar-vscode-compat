@@ -65,6 +65,7 @@ test('theme bridge maps computed Pulsar theme values to VSCode CSS variables', (
   };
   const window = {
     getComputedStyle(element) {
+      if (element.tagName === 'A') return fakeStyle({ color: 'rgb(120, 170, 220)' });
       if (element === workspace) return fakeStyle({ color: 'rgb(210, 211, 212)', backgroundColor: 'rgb(20, 21, 22)', fontSize: '14px', fontFamily: 'Pulsar UI' });
       if (element === editor) return fakeStyle({ color: 'rgb(230, 231, 232)', backgroundColor: 'rgb(10, 11, 12)', fontSize: '15px', fontFamily: 'Pulsar Mono', '--syntax-selection-color': 'rgb(60, 70, 80)' });
       if (element === button) return fakeStyle({ color: 'rgb(240, 240, 240)', backgroundColor: 'rgb(40, 41, 42)', borderColor: 'rgb(70, 71, 72)' });
@@ -80,6 +81,10 @@ test('theme bridge maps computed Pulsar theme values to VSCode CSS variables', (
 
   assert.strictEqual(snapshot.themeClass, 'vscode-dark');
   assert.match(css, /--vscode-foreground:\s*rgb\(210, 211, 212\)/);
+  assert.match(css, /--vscode-textLink-foreground:\s*rgb\(120, 170, 220\)/);
+  assert.match(css, /--vscode-textLink-activeForeground:\s*rgb\(120, 170, 220\)/);
+  assert.match(css, /a \{\n  color: var\(--vscode-textLink-foreground\);\n  text-decoration: none;\n\}/);
+  assert.match(css, /a:hover, a:focus \{\n  color: var\(--vscode-textLink-activeForeground\);\n  text-decoration: underline;\n\}/);
   assert.match(css, /--vscode-editor-background:\s*rgb\(18, 19, 20\) !important/);
   assert.match(css, /--vscode-editor-foreground:\s*rgb\(230, 231, 232\)/);
   assert.match(css, /--vscode-font-size:\s*17px/);

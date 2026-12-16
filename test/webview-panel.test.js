@@ -43,6 +43,7 @@ test('createWebviewPanel opens a registered pane-item URI instead of a raw objec
   const openCalls = [];
   const openers = [];
   const themeListeners = [];
+  let windowMessageListener = null;
   global.document = {
     createElement: fakeElement,
     documentElement: fakeElement('html'),
@@ -56,7 +57,9 @@ test('createWebviewPanel opens a registered pane-item URI instead of a raw objec
     getElementById() { return null; }
   };
   global.window = {
-    addEventListener() {},
+    addEventListener(type, listener) {
+      if (type === 'message') windowMessageListener = listener;
+    },
     getComputedStyle() {
       return {
         color: 'rgb(220, 221, 222)',
@@ -102,12 +105,12 @@ test('createWebviewPanel opens a registered pane-item URI instead of a raw objec
   assert.strictEqual(typeof paneElement.children[0], 'object');
   panel.webview.html = '<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'nonce-abc123\';"><script nonce="abc123">window.beforeModule = true;</script></head><body><script nonce="abc123" type="module">window.appStarted = typeof acquireVsCodeApi === "function";</script>Claude</body></html>';
   const iframe = paneElement.children[0];
-  assert.strictEqual(iframe.sandbox, 'allow-scripts allow-same-origin');
+  assert.strictEqual(iframe.sandbox, 'allow-scripts allow-same-origin allow-forms');
   assert.match(iframe.style.cssText, /height:100%/);
   assert.ok(!Object.prototype.hasOwnProperty.call(iframe, 'srcdoc'));
   assert.match(iframe.src, /^file:\/\/.*\/pulsar-vscode-compat-webviews\/webview-\d+\.html$/);
   const renderedHtml = fs.readFileSync(fileURLToPath(iframe.src), 'utf8');
-  assert.match(renderedHtml, /<script nonce="abc123">\(function\(\) \{/);
+  assert.match(renderedHtml, /<script nonce="abc123">globalThis\.__pulsarVscodeCompatWebviewInitialState = undefined;\(function\(\) \{/);
   assert.doesNotMatch(renderedHtml, /src="file:\/\/.*\/lib\/webview-api\.js/);
   assert.ok(renderedHtml.indexOf('globalThis.acquireVsCodeApi') < renderedHtml.indexOf('window.appStarted'));
   assert.match(renderedHtml, /<meta charset="utf-8">/);
@@ -127,6 +130,21 @@ test('createWebviewPanel opens a registered pane-item URI instead of a raw objec
   assert.strictEqual(iframe.contentWindow.messages[0].type, 'pulsar-vscode-compat:update-theme');
   assert.match(iframe.contentWindow.messages[0].css, /--vscode-editor-background/);
   assert.strictEqual(iframe.contentWindow.messages[0].themeClass, 'vscode-dark');
+
+  const receivedMessages = [];
+  panel.webview.onDidReceiveMessage(message => receivedMessages.push(message));
+  windowMessageListener({
+    source: iframe.contentWindow,
+    data: {
+      type: 'pulsar-vscode-compat:set-state',
+      state: { sessionID: 'session-1', permissionMode: 'plan' }
+    }
+  });
+  assert.deepStrictEqual(receivedMessages, []);
+
+  panel.webview.html = '<html><body><script>window.restored = acquireVsCodeApi().getState();</script></body></html>';
+  const restoredHtml = fs.readFileSync(fileURLToPath(iframe.src), 'utf8');
+  assert.match(restoredHtml, /__pulsarVscodeCompatWebviewInitialState\s*=\s*\{"sessionID":"session-1","permissionMode":"plan"\}/);
 
   panel.reveal();
   assert.strictEqual(openCalls.length, 2);

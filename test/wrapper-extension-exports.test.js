@@ -20,11 +20,15 @@ fs.writeFileSync(path.join(wrapper, 'package.json'), JSON.stringify({
 fs.writeFileSync(path.join(wrapper, 'lib', 'main.js'), generateWrapperMain());
 fs.writeFileSync(path.join(wrapper, 'extension', 'index.js'), `
 const api = { environments: { onDidChangeActiveEnvironmentPath() {} } };
-exports.activate = async function() { return api; };
+exports.activate = async function() {
+  if (!global.__persistentGlobalStateLoaded) throw new Error('persistent global state was not loaded');
+  return api;
+};
 `);
 fs.writeFileSync(path.join(compat, 'lib', 'vscode.js'), `
 exports.ExtensionContext = class ExtensionContext {
   constructor() { this.globalState = { keys() { return []; } }; this.workspaceState = { keys() { return []; } }; }
+  _loadPersistentGlobalState() { global.__persistentGlobalStateLoaded = true; return Promise.resolve(); }
   _dispose() {}
 };
 `);
@@ -38,6 +42,7 @@ global.atom = {
   }
 };
 delete global.__pulsarVscodeExtensionExports;
+delete global.__persistentGlobalStateLoaded;
 
 (async () => {
   const main = require(path.join(wrapper, 'lib', 'main.js'));
@@ -52,6 +57,7 @@ delete global.__pulsarVscodeExtensionExports;
   assert(activeIds && activeIds.has('ms-python.python'), 'generated wrapper should mark original extension activation complete');
   assert.strictEqual(typeof api.environments.onDidChangeActiveEnvironmentPath, 'function');
   console.log('generated wrappers publish original VSCode extension activation exports');
+  assert.strictEqual(global.__persistentGlobalStateLoaded, true);
 })().catch(error => {
   console.error(error && error.stack ? error.stack : error);
   process.exitCode = 1;

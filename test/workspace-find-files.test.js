@@ -22,7 +22,7 @@ async function test(name, fn) {
   }
 }
 
-test('findFiles resolves RelativePattern matches without external glob dependency', async () => {
+test('findFiles resolves RelativePattern matches and brace-expanded exclusions without external glob dependency', async () => {
   clearCompatModules();
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pulsar-vscode-find-files-'));
@@ -30,6 +30,11 @@ test('findFiles resolves RelativePattern matches without external glob dependenc
   fs.mkdirSync(nested, { recursive: true });
   fs.writeFileSync(path.join(nested, 'selected.js'), 'const selected = true;');
   fs.writeFileSync(path.join(root, 'other.txt'), 'not selected');
+  fs.writeFileSync(path.join(nested, 'cache.pyc'), 'excluded bytecode');
+  for (const directory of ['dist', 'build', 'out', 'venv', '.venv']) {
+    fs.mkdirSync(path.join(root, directory), { recursive: true });
+    fs.writeFileSync(path.join(root, directory, 'generated.js'), 'excluded');
+  }
 
   global.atom = {
     project: {
@@ -50,4 +55,9 @@ test('findFiles resolves RelativePattern matches without external glob dependenc
 
   assert.strictEqual(matches.length, 1);
   assert.strictEqual(matches[0].fsPath, path.join(nested, 'selected.js'));
+
+  const exclude = '{**/node_modules/**,**/.git/**,**/dist/**,**/build/**,**/out/**,**/venv/**,**/.venv/**,**/*.pyc}';
+  const visibleMatches = await vscode.workspace.findFiles('**/*', exclude, 100);
+  const visiblePaths = visibleMatches.map(uri => path.relative(root, uri.fsPath)).sort();
+  assert.deepStrictEqual(visiblePaths, ['other.txt', path.join('src', 'selected.js')]);
 });

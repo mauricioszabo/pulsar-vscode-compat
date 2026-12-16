@@ -127,4 +127,28 @@ const commands = require('../lib/namespaces/commands');
     assert.strictEqual(panel.visible, true);
     assert.match(panel.item.textContent, /Language server stderr/);
   });
+
+  await test('notification action resolves before dismissal handlers can resolve undefined', async () => {
+    let notification;
+    atom.notifications = {
+      addError(_message, options) {
+        let didDismiss;
+        notification = {
+          dismiss() { if (didDismiss) didDismiss(); },
+          onDidDismiss(callback) { didDismiss = callback; }
+        };
+        notification.options = options;
+        return notification;
+      }
+    };
+
+    const choice = windowNamespace.showErrorMessage(
+      'Your token is invalid.',
+      { modal: true },
+      'Update Token'
+    );
+    notification.options.buttons[0].onDidClick();
+
+    assert.strictEqual(await choice, 'Update Token');
+  });
 })();

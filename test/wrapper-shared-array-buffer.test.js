@@ -19,6 +19,7 @@ fs.writeFileSync(path.join(compat, 'lib', 'vscode.js'), `
       this.globalState = { keys() { return []; }, get() {} };
       this.workspaceState = { keys() { return []; }, get() {} };
     }
+    _loadPersistentGlobalState() { return Promise.resolve(); }
     _dispose() {}
   };
 `);

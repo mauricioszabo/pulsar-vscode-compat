@@ -55,6 +55,31 @@ test('keeps mapped language activation when another VSCode event is unsupported'
   });
 });
 
+test('registers contributed commands while activating onStartupFinished extensions at startup', () => {
+  assert.deepStrictEqual(buildPulsarActivationMetadata({
+    activationEvents: [
+      'onStartupFinished',
+      'onWebviewPanel:claudeVSCodePanel',
+      'onCommand:_claude-vscode.openFromWalkthrough'
+    ],
+    contributes: {
+      commands: [
+        { command: 'claude-vscode.editor.open' },
+        { command: 'claude-vscode.sidebar.open' }
+      ]
+    }
+  }), {
+    activationCommands: {
+      'atom-workspace': [
+        'claude-vscode.editor.open',
+        'claude-vscode.sidebar.open',
+        '_claude-vscode.openFromWalkthrough'
+      ]
+    },
+    activationHooks: ['core:loaded-shell-environment'],
+  });
+});
+
 test('uses immediate activation for wildcard and a guarded startup hook for workspaceContains', () => {
   assert.deepStrictEqual(buildPulsarActivationMetadata({ activationEvents: ['*', 'onCommand:x.y'] }), {
     activationCommands: undefined,
