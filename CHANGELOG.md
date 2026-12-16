@@ -1,4 +1,6 @@
-# NEXT VERSION
+# NEXT
+
+# 2026.12.15-22
 - Add keymaps for inline AI autocomplete, working find references, and improved inline hints and decorations.
 - Expand the webview API with editor, selection, theme, hover, service, and output-channel integrations.
 - Add configuration support and a `SharedArrayBuffer` shim; prevent runtime configuration changes.
